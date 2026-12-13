@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b3261e">
+  <title>Reporte de vías</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icono-192.png">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Reportar peligro en la vía</h1>
+    <p id="estado-gps" class="gps gps-buscando">Buscando ubicación…</p>
+  </header>
+
+  <main>
+    <form id="formulario" novalidate>
+      <section>
+        <h2>1. Foto</h2>
+        <label class="boton-foto" for="foto">
+          <span id="texto-foto">Tomar foto</span>
+          <input id="foto" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <img id="vista-foto" alt="Foto tomada" hidden>
+      </section>
+
+      <section>
+        <h2>2. ¿Qué pasó?</h2>
+        <div class="opciones" data-campo="tipo">
+          <button type="button" data-valor="huaico">Huaico</button>
+          <button type="button" data-valor="deslizamiento">Deslizamiento</button>
+          <button type="button" data-valor="otro">Otro</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. ¿Se puede pasar?</h2>
+        <div class="opciones" data-campo="paso">
+          <button type="button" data-valor="si">Sí</button>
+          <button type="button" data-valor="con_dificultad">Con dificultad</button>
+          <button type="button" data-valor="no">No</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Comentario <small>(opcional)</small></h2>
+        <textarea id="comentario" rows="2" maxlength="280" placeholder="Ejemplo: piedras grandes en media vía"></textarea>
+      </section>
+
+      <p id="aviso" class="aviso" role="alert" hidden></p>
+      <button id="guardar" type="submit" class="boton-guardar">Guardar reporte</button>
+    </form>
+
+    <section class="mis-reportes">
+      <h2>Reportes guardados en este celular: <span id="total">0</span></h2>
+      <ul id="lista"></ul>
+      <button id="exportar" type="button" class="boton-secundario">Descargar reportes (GeoJSON)</button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
