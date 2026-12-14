@@ -1,4 +1,4 @@
-# Prototipo del formulario de reporte (versión prototipo-0.1)
+# Prototipo del formulario de reporte (versión prototipo-0.2)
 
 Página web instalable (PWA) que guarda reportes de peligros en la vía dentro del celular, aun sin señal. Todavía no envía nada a la nube.
 

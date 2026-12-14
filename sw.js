@@ -1,4 +1,4 @@
-const CACHE = "reporte-vias-v1";
+const CACHE = "reporte-vias-v2";
 const ARCHIVOS = ["./", "index.html", "estilo.css", "app.js", "manifest.json", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", (e) => {

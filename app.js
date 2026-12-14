@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "prototipo-0.1";
+const VERSION = "prototipo-0.2";
 const PRECISION_BUENA_M = 20;
 const VIGENCIA_FIJO_MS = 60000;
 const LADO_MAX_FOTO = 1600;
@@ -152,7 +152,7 @@ $("formulario").addEventListener("submit", async (e) => {
       version: VERSION,
     });
     limpiarFormulario();
-    avisar("Reporte guardado. Se enviará cuando haya señal.", true);
+    avisar("Reporte guardado en este celular. En esta versión de prueba todavía no se envía a ningún lado.", true);
     await pintarLista();
   } catch (err) {
     avisar(`No se pudo guardar: ${err.message || err}`);
@@ -185,7 +185,7 @@ async function pintarLista() {
     texto.innerHTML = `<strong>${TEXTO_TIPO[r.tipo]}</strong> · ${TEXTO_PASO[r.paso]}<br>${fecha} · ± ${Math.round(r.precision_m)} m · `;
     const marca = document.createElement("span");
     marca.className = r.enviado ? "" : "pendiente";
-    marca.textContent = r.enviado ? "Enviado" : "Pendiente de envío";
+    marca.textContent = r.enviado ? "Enviado" : "Guardado solo en este celular";
     texto.appendChild(marca);
     li.append(img, texto);
     lista.appendChild(li);
