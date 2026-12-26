@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION = "prototipo-0.5";
+const VERSION = "prototipo-0.6";
 const PRECISION_BUENA_M = 20;
 const VIGENCIA_FIJO_MS = 60000;
 const LADO_MAX_FOTO = 1600;
@@ -69,9 +69,9 @@ function iniciarGps() {
         estado.ultimoFijo = null;
         estado.fijos = [];
         $("capturar").hidden = false;
-        mostrarGps("Active la ubicación y dé permiso a esta página para reportar.", "gps-error");
+        mostrarGps("Activa la ubicación y da permiso a esta página para reportar.", "gps-error");
       } else if (!mejorFijo()) {
-        mostrarGps("Aún sin señal de GPS. Si puede, ubíquese en un lugar abierto.", "gps-buscando");
+        mostrarGps("Aún sin señal de GPS. Si puedes, ubícate en un lugar abierto.", "gps-buscando");
       }
     },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
@@ -120,7 +120,7 @@ $("foto").addEventListener("change", async (e) => {
   try {
     estado.foto = await reducirFoto(archivo);
   } catch {
-    return avisar("No se pudo leer la fotografía. Tómela otra vez.");
+    return avisar("No se pudo leer la fotografía. Tómala otra vez.");
   }
   estado.fechaHora = tomada;
   const vista = $("vista-foto");
@@ -177,13 +177,13 @@ function avisar(texto, ok = false) {
 
 $("formulario").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!estado.tipo) return avisar("Marque el tipo de evento.");
+  if (!estado.tipo) return avisar("Marca el tipo de evento.");
   const detalle = estado.tipo === "otro" ? $("otro").value.trim() : null;
-  if (detalle === "") return avisar("Escriba qué ocurrió.");
-  if (!estado.foto) return avisar("Tome una fotografía.");
+  if (detalle === "") return avisar("Escribe qué ocurrió.");
+  if (!estado.foto) return avisar("Toma una fotografía.");
   const pos = mejorFijo();
-  if (!pos) return avisar("Capture las coordenadas. Si no aparecen, active la ubicación del celular.");
-  if (!estado.paso) return avisar("Marque la condición de transitabilidad.");
+  if (!pos) return avisar("Captura las coordenadas. Si no aparecen, activa la ubicación del celular.");
+  if (!estado.paso) return avisar("Marca la condición de transitabilidad.");
 
   $("guardar").disabled = true;
   try {
@@ -265,7 +265,7 @@ function enviarPendientes(id) {
     }
     const el = $("pendientes");
     if (quedan) {
-      el.textContent = `${quedan === 1 ? "Hay 1 reporte" : `Hay ${quedan} reportes`} por enviar. Mantenga esta página abierta.`;
+      el.textContent = `${quedan === 1 ? "Hay 1 reporte" : `Hay ${quedan} reportes`} por enviar. Mantén esta página abierta.`;
     } else if (atrasados.length) {
       el.textContent = `Ya se envió lo que estaba pendiente. Código: ${atrasados.join(", ")}`;
       if (!id) $("aviso").hidden = true;

@@ -1,5 +1,5 @@
-const CACHE = "reporte-vias-v5";
-const ARCHIVOS = ["./", "index.html", "estilo.css?v=0.5", "app.js?v=0.5", "manifest.json", "icono-192.png", "icono-512.png"];
+const CACHE = "reporte-vias-v6";
+const ARCHIVOS = ["./", "index.html", "estilo.css?v=0.6", "app.js?v=0.6", "manifest.json", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: "reload" })))).then(() => self.skipWaiting()));

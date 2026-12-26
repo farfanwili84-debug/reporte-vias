@@ -1,4 +1,4 @@
-# Prototipo del formulario de reporte (versión prototipo-0.5)
+# Prototipo del formulario de reporte (versión prototipo-0.6)
 
 Página web instalable (PWA) que guarda reportes de peligros en la vía dentro del celular, aun sin señal. Los envía a la nube cuando hay internet y muestra el código que asigna la base de datos (FEN-0001).
 

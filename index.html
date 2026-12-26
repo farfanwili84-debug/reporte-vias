@@ -8,16 +8,16 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icono-192.png">
   <link rel="apple-touch-icon" href="icono-192.png">
-  <link rel="stylesheet" href="estilo.css?v=0.5">
+  <link rel="stylesheet" href="estilo.css?v=0.6">
 </head>
 <body>
   <header>
     <h1>Reporte de emergencias en la vía</h1>
-    <p>Avise si un huaico, un deslizamiento, una inundación u otro daño afecta la carretera. Solo necesita una foto y su ubicación.</p>
+    <p>Reporta la presencia de huaicos, deslizamientos, inundaciones u otros daños que afecten el tránsito. Tu reporte nos ayudará a identificar la emergencia y facilitar una atención oportuna.</p>
   </header>
 
   <main>
-    <p class="seguridad">Reporte desde un lugar seguro.</p>
+    <p class="seguridad">Reporta desde un lugar seguro.</p>
     <p id="pendientes" class="gps gps-regular" role="status" hidden></p>
 
     <form id="formulario" novalidate>
@@ -31,7 +31,7 @@
           <button type="button" data-valor="otro" aria-pressed="false" class="ancho">Otro</button>
         </div>
         <div id="caja-otro" class="otro" hidden>
-          <label for="otro">Escriba qué ocurrió</label>
+          <label for="otro">Escribe qué ocurrió</label>
           <input id="otro" type="text" maxlength="80" autocomplete="off" placeholder="Ejemplo: puente dañado">
         </div>
       </section>
@@ -72,6 +72,6 @@
     <p class="pie"><a href="privacidad.html">Política de privacidad</a></p>
   </main>
 
-  <script src="app.js?v=0.5"></script>
+  <script src="app.js?v=0.6"></script>
 </body>
 </html>
