@@ -1,4 +1,4 @@
-# Prototipo del formulario de reporte (versión prototipo-0.2)
+# Prototipo del formulario de reporte (versión prototipo-0.3)
 
 Página web instalable (PWA) que guarda reportes de peligros en la vía dentro del celular, aun sin señal. Todavía no envía nada a la nube.
 
@@ -27,9 +27,9 @@ El GPS y el modo sin señal piden HTTPS, así que la carpeta se publica en un al
 | `lat`, `lon` | GPS, EPSG:4326 |
 | `precision_m` | GPS, radio de precisión en metros |
 | `gps_hora` | Hora de la lectura del GPS usada |
-| `tipo` | Botón: huaico, deslizamiento, otro |
-| `paso` | Botón: si, con_dificultad, no |
-| `comentario` | Opcional |
+| `tipo` | Botón: deslizamiento, inundacion, huaico, dano_vial |
+| `paso` | Condición de transitabilidad: restringido, corte_total |
+| `canal` | Automático: `whatsapp` si llegó por el enlace del bot (`?c=wa`), `web` si no |
 | `foto` | Cámara, reducida a 1600 px de lado mayor (JPEG 80 %) |
 | `enviado` | `false` hasta que exista la nube |
 

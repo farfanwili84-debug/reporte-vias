@@ -1,15 +1,22 @@
 "use strict";
 
-const VERSION = "prototipo-0.2";
+const VERSION = "prototipo-0.3";
 const PRECISION_BUENA_M = 20;
 const VIGENCIA_FIJO_MS = 60000;
 const LADO_MAX_FOTO = 1600;
 
-const TEXTO_TIPO = { huaico: "Huaico", deslizamiento: "Deslizamiento", otro: "Otro" };
-const TEXTO_PASO = { si: "Se puede pasar", con_dificultad: "Pasa con dificultad", no: "No se puede pasar" };
+// "otro", "si", "con_dificultad" y "no" son de la versión 0.2: siguen aquí para mostrar reportes ya guardados.
+const TEXTO_TIPO = {
+  deslizamiento: "Deslizamiento", inundacion: "Inundación", huaico: "Huaico", dano_vial: "Daño vial", otro: "Otro",
+};
+const TEXTO_PASO = {
+  restringido: "Pase restringido", corte_total: "Corte total",
+  si: "Se puede pasar", con_dificultad: "Pasa con dificultad", no: "No se puede pasar",
+};
+const CANAL = new URLSearchParams(location.search).get("c") === "wa" ? "whatsapp" : "web";
 
 const $ = (id) => document.getElementById(id);
-const estado = { foto: null, fechaHora: null, tipo: null, paso: null, fijos: [] };
+const estado = { foto: null, fechaHora: null, tipo: null, paso: null, fijos: [], ultimoFijo: null, vigilancia: null };
 
 // ---------- Base local (IndexedDB) ----------
 function abrirBase() {
@@ -40,15 +47,22 @@ function iniciarGps() {
     mostrarGps("Esta página necesita HTTPS para usar el GPS.", "gps-error");
     return;
   }
-  navigator.geolocation.watchPosition(
+  if (estado.vigilancia !== null) navigator.geolocation.clearWatch(estado.vigilancia);
+  if (!estado.ultimoFijo) mostrarGps("Buscando ubicación…", "gps-buscando");
+  estado.vigilancia = navigator.geolocation.watchPosition(
     (pos) => {
+      estado.ultimoFijo = pos;
+      $("capturar").hidden = true;
       estado.fijos.push({ pos, recibido: Date.now() });
       estado.fijos = estado.fijos.filter((f) => Date.now() - f.recibido < VIGENCIA_FIJO_MS);
       const p = Math.round(pos.coords.accuracy);
-      mostrarGps(`Ubicación lista: ± ${p} m`, p <= PRECISION_BUENA_M ? "gps-buena" : "gps-regular");
+      mostrarGps(`Coordenadas capturadas: ± ${p} m`, p <= PRECISION_BUENA_M ? "gps-buena" : "gps-regular");
     },
     (err) => {
       if (err.code === err.PERMISSION_DENIED) {
+        estado.ultimoFijo = null;
+        estado.fijos = [];
+        $("capturar").hidden = false;
         mostrarGps("Activa la ubicación y da permiso a esta página para reportar.", "gps-error");
       } else if (!mejorFijo()) {
         mostrarGps("Aún sin señal de GPS. Si puedes, ponte en un lugar abierto.", "gps-buscando");
@@ -62,13 +76,17 @@ function mostrarGps(texto, clase) {
   const el = $("estado-gps");
   el.textContent = texto;
   el.className = `gps ${clase}`;
+  el.hidden = false;
 }
 
 function mejorFijo() {
   const vigentes = estado.fijos.filter((f) => Date.now() - f.recibido < VIGENCIA_FIJO_MS);
-  if (!vigentes.length) return null;
+  // Con el celular quieto, el GPS puede no mandar lecturas nuevas: vale la última.
+  if (!vigentes.length) return estado.ultimoFijo;
   return vigentes.reduce((a, b) => (b.pos.coords.accuracy < a.pos.coords.accuracy ? b : a)).pos;
 }
+
+$("capturar").addEventListener("click", iniciarGps);
 
 // ---------- Foto ----------
 async function reducirFoto(archivo) {
@@ -93,7 +111,7 @@ $("foto").addEventListener("change", async (e) => {
   const vista = $("vista-foto");
   vista.src = URL.createObjectURL(estado.foto);
   vista.hidden = false;
-  $("texto-foto").textContent = "Cambiar foto";
+  $("texto-foto").textContent = "Cambiar fotografía";
 });
 
 // ---------- Botones de opción ----------
@@ -101,7 +119,10 @@ document.querySelectorAll(".opciones").forEach((grupo) => {
   grupo.addEventListener("click", (e) => {
     const boton = e.target.closest("button");
     if (!boton) return;
-    grupo.querySelectorAll("button").forEach((b) => b.classList.toggle("activo", b === boton));
+    grupo.querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("activo", b === boton);
+      b.setAttribute("aria-pressed", String(b === boton));
+    });
     estado[grupo.dataset.campo] = boton.dataset.valor;
   });
 });
@@ -129,11 +150,11 @@ function avisar(texto, ok = false) {
 
 $("formulario").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!estado.foto) return avisar("Falta la foto.");
-  if (!estado.tipo) return avisar("Marca qué pasó.");
-  if (!estado.paso) return avisar("Marca si se puede pasar.");
+  if (!estado.tipo) return avisar("Marca el tipo de evento.");
+  if (!estado.foto) return avisar("Agrega una fotografía.");
   const pos = mejorFijo();
-  if (!pos) return avisar("Activa la ubicación para reportar. El reporte todavía no se guardó.");
+  if (!pos) return avisar("Captura las coordenadas. Si no aparecen, activa la ubicación del celular.");
+  if (!estado.paso) return avisar("Marca la condición de transitabilidad.");
 
   $("guardar").disabled = true;
   try {
@@ -146,7 +167,7 @@ $("formulario").addEventListener("submit", async (e) => {
       gps_hora: fechaLocalIso(new Date(pos.timestamp)),
       tipo: estado.tipo,
       paso: estado.paso,
-      comentario: $("comentario").value.trim(),
+      canal: CANAL,
       foto: estado.foto,
       enviado: false,
       version: VERSION,
@@ -165,8 +186,11 @@ function limpiarFormulario() {
   Object.assign(estado, { foto: null, fechaHora: null, tipo: null, paso: null });
   $("formulario").reset();
   $("vista-foto").hidden = true;
-  $("texto-foto").textContent = "Tomar foto";
-  document.querySelectorAll(".opciones button").forEach((b) => b.classList.remove("activo"));
+  $("texto-foto").textContent = "Agregar fotografía";
+  document.querySelectorAll(".opciones button").forEach((b) => {
+    b.classList.remove("activo");
+    b.setAttribute("aria-pressed", "false");
+  });
 }
 
 // ---------- Lista y exportación ----------
@@ -211,5 +235,8 @@ $("exportar").addEventListener("click", async () => {
 // ---------- Arranque ----------
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-iniciarGps();
+// Si ya dio permiso antes, no hace falta que toque el botón.
+if (navigator.permissions) {
+  navigator.permissions.query({ name: "geolocation" }).then((p) => p.state === "granted" && iniciarGps()).catch(() => {});
+}
 pintarLista();

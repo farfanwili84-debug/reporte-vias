@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#b3261e">
-  <title>Reporte de vías</title>
+  <meta name="theme-color" content="#2a5078">
+  <title>Reporte rápido de emergencias viales</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icono-192.png">
   <link rel="apple-touch-icon" href="icono-192.png">
@@ -12,42 +12,43 @@
 </head>
 <body>
   <header>
-    <h1>Reportar peligro en la vía</h1>
-    <p id="estado-gps" class="gps gps-buscando">Buscando ubicación…</p>
+    <p class="sistema">SAT-RESILIENCIA FEN Perú</p>
+    <h1>Formulario de reporte rápido</h1>
   </header>
 
   <main>
+    <p class="seguridad">Reporte desde un lugar seguro.</p>
+
     <form id="formulario" novalidate>
       <section>
-        <h2>1. Foto</h2>
+        <h2 id="t-tipo">Tipo de evento</h2>
+        <div class="opciones tipo" data-campo="tipo" role="group" aria-labelledby="t-tipo">
+          <button type="button" data-valor="deslizamiento" aria-pressed="false">Deslizamiento</button>
+          <button type="button" data-valor="inundacion" aria-pressed="false">Inundación</button>
+          <button type="button" data-valor="huaico" aria-pressed="false">Huaico</button>
+          <button type="button" data-valor="dano_vial" aria-pressed="false">Daño vial</button>
+        </div>
+      </section>
+
+      <section>
         <label class="boton-foto" for="foto">
-          <span id="texto-foto">Tomar foto</span>
-          <input id="foto" type="file" accept="image/*" capture="environment" hidden>
+          <span id="texto-foto">Agregar fotografía</span>
+          <input id="foto" type="file" accept="image/*" capture="environment">
         </label>
-        <img id="vista-foto" alt="Foto tomada" hidden>
+        <img id="vista-foto" alt="Fotografía agregada" hidden>
       </section>
 
       <section>
-        <h2>2. ¿Qué pasó?</h2>
-        <div class="opciones" data-campo="tipo">
-          <button type="button" data-valor="huaico">Huaico</button>
-          <button type="button" data-valor="deslizamiento">Deslizamiento</button>
-          <button type="button" data-valor="otro">Otro</button>
+        <button id="capturar" type="button" class="boton-gps">Capturar coordenadas</button>
+        <p id="estado-gps" class="gps" role="status" hidden></p>
+      </section>
+
+      <section>
+        <h2 id="t-paso">Condición de transitabilidad</h2>
+        <div class="opciones" data-campo="paso" role="group" aria-labelledby="t-paso">
+          <button type="button" data-valor="restringido" aria-pressed="false">Pase restringido</button>
+          <button type="button" data-valor="corte_total" aria-pressed="false">Corte total</button>
         </div>
-      </section>
-
-      <section>
-        <h2>3. ¿Se puede pasar?</h2>
-        <div class="opciones" data-campo="paso">
-          <button type="button" data-valor="si">Sí</button>
-          <button type="button" data-valor="con_dificultad">Con dificultad</button>
-          <button type="button" data-valor="no">No</button>
-        </div>
-      </section>
-
-      <section>
-        <h2>Comentario <small>(opcional)</small></h2>
-        <textarea id="comentario" rows="2" maxlength="280" placeholder="Ejemplo: piedras grandes en media vía"></textarea>
       </section>
 
       <p id="aviso" class="aviso" role="alert" hidden></p>
