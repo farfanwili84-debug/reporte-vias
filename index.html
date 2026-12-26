@@ -4,20 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#2a5078">
-  <title>Reporte rápido de emergencias viales</title>
+  <title>Reporte de emergencias en la vía</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icono-192.png">
   <link rel="apple-touch-icon" href="icono-192.png">
-  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="estilo.css?v=0.5">
 </head>
 <body>
   <header>
-    <p class="sistema">SAT-RESILIENCIA FEN Perú</p>
-    <h1>Formulario de reporte rápido</h1>
+    <h1>Reporte de emergencias en la vía</h1>
+    <p>Avise si un huaico, un deslizamiento, una inundación u otro daño afecta la carretera. Solo necesita una foto y su ubicación.</p>
   </header>
 
   <main>
     <p class="seguridad">Reporte desde un lugar seguro.</p>
+    <p id="pendientes" class="gps gps-regular" role="status" hidden></p>
 
     <form id="formulario" novalidate>
       <section>
@@ -27,18 +28,26 @@
           <button type="button" data-valor="inundacion" aria-pressed="false">Inundación</button>
           <button type="button" data-valor="huaico" aria-pressed="false">Huaico</button>
           <button type="button" data-valor="dano_vial" aria-pressed="false">Daño vial</button>
+          <button type="button" data-valor="otro" aria-pressed="false" class="ancho">Otro</button>
+        </div>
+        <div id="caja-otro" class="otro" hidden>
+          <label for="otro">Escriba qué ocurrió</label>
+          <input id="otro" type="text" maxlength="80" autocomplete="off" placeholder="Ejemplo: puente dañado">
         </div>
       </section>
 
       <section>
+        <h2>Fotografía</h2>
+        <img id="vista-foto" alt="Fotografía agregada" hidden>
         <label class="boton-foto" for="foto">
-          <span id="texto-foto">Agregar fotografía</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2.4h6.8L17 7h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 7z"/><circle cx="12" cy="12.8" r="3.7"/></svg>
+          <span><strong id="texto-foto">Tomar fotografía</strong><small id="ayuda-foto">Que se vean la vía y el daño</small></span>
           <input id="foto" type="file" accept="image/*" capture="environment">
         </label>
-        <img id="vista-foto" alt="Fotografía agregada" hidden>
       </section>
 
       <section>
+        <h2>Ubicación</h2>
         <button id="capturar" type="button" class="boton-gps">Capturar coordenadas</button>
         <p id="estado-gps" class="gps" role="status" hidden></p>
       </section>
@@ -52,16 +61,17 @@
       </section>
 
       <p id="aviso" class="aviso" role="alert" hidden></p>
-      <button id="guardar" type="submit" class="boton-guardar">Guardar reporte</button>
+      <button id="guardar" type="submit" class="boton-guardar">Enviar reporte</button>
     </form>
 
-    <section class="mis-reportes">
+    <section id="equipo" class="mis-reportes" hidden>
       <h2>Reportes guardados en este celular: <span id="total">0</span></h2>
       <ul id="lista"></ul>
       <button id="exportar" type="button" class="boton-secundario">Descargar reportes (GeoJSON)</button>
     </section>
+    <p class="pie"><a href="privacidad.html">Política de privacidad</a></p>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=0.5"></script>
 </body>
 </html>

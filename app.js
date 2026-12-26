@@ -1,11 +1,16 @@
 "use strict";
 
-const VERSION = "prototipo-0.3";
+const VERSION = "prototipo-0.5";
 const PRECISION_BUENA_M = 20;
 const VIGENCIA_FIJO_MS = 60000;
 const LADO_MAX_FOTO = 1600;
+const REINTENTO_MS = 30000;
+// En la computadora se envía a un servidor de prueba, para no mezclar pruebas con reportes reales.
+const ENVIO = location.hostname === "localhost"
+  ? "http://localhost:8791"
+  : "https://lxwnqykzloinhropjotk.supabase.co/functions/v1/recibir-reporte";
 
-// "otro", "si", "con_dificultad" y "no" son de la versión 0.2: siguen aquí para mostrar reportes ya guardados.
+// "si", "con_dificultad" y "no" son de la versión 0.2: siguen aquí para mostrar reportes ya guardados.
 const TEXTO_TIPO = {
   deslizamiento: "Deslizamiento", inundacion: "Inundación", huaico: "Huaico", dano_vial: "Daño vial", otro: "Otro",
 };
@@ -13,7 +18,8 @@ const TEXTO_PASO = {
   restringido: "Pase restringido", corte_total: "Corte total",
   si: "Se puede pasar", con_dificultad: "Pasa con dificultad", no: "No se puede pasar",
 };
-const CANAL = new URLSearchParams(location.search).get("c") === "wa" ? "whatsapp" : "web";
+const consulta = new URLSearchParams(location.search);
+const CANAL = consulta.get("c") === "wa" ? "whatsapp" : "web";
 
 const $ = (id) => document.getElementById(id);
 const estado = { foto: null, fechaHora: null, tipo: null, paso: null, fijos: [], ultimoFijo: null, vigilancia: null };
@@ -63,9 +69,9 @@ function iniciarGps() {
         estado.ultimoFijo = null;
         estado.fijos = [];
         $("capturar").hidden = false;
-        mostrarGps("Activa la ubicación y da permiso a esta página para reportar.", "gps-error");
+        mostrarGps("Active la ubicación y dé permiso a esta página para reportar.", "gps-error");
       } else if (!mejorFijo()) {
-        mostrarGps("Aún sin señal de GPS. Si puedes, ponte en un lugar abierto.", "gps-buscando");
+        mostrarGps("Aún sin señal de GPS. Si puede, ubíquese en un lugar abierto.", "gps-buscando");
       }
     },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
@@ -90,28 +96,37 @@ $("capturar").addEventListener("click", iniciarGps);
 
 // ---------- Foto ----------
 async function reducirFoto(archivo) {
-  try {
-    const img = await createImageBitmap(archivo);
-    const escala = Math.min(1, LADO_MAX_FOTO / Math.max(img.width, img.height));
-    const lienzo = document.createElement("canvas");
-    lienzo.width = Math.round(img.width * escala);
-    lienzo.height = Math.round(img.height * escala);
-    lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
-    return await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.8));
-  } catch {
-    return archivo;
-  }
+  const img = await createImageBitmap(archivo);
+  const escala = Math.min(1, LADO_MAX_FOTO / Math.max(img.width, img.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.round(img.width * escala);
+  lienzo.height = Math.round(img.height * escala);
+  lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  const foto = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.8));
+  if (!foto) throw new Error("sin imagen");
+  return foto;
+}
+
+function pintarBotonFoto(hayFoto) {
+  $("texto-foto").textContent = hayFoto ? "Cambiar fotografía" : "Tomar fotografía";
+  $("ayuda-foto").hidden = hayFoto;
+  $("foto").parentElement.classList.toggle("cambiar", hayFoto);
 }
 
 $("foto").addEventListener("change", async (e) => {
   const archivo = e.target.files[0];
   if (!archivo) return;
-  estado.fechaHora = new Date();
-  estado.foto = await reducirFoto(archivo);
+  const tomada = new Date();
+  try {
+    estado.foto = await reducirFoto(archivo);
+  } catch {
+    return avisar("No se pudo leer la fotografía. Tómela otra vez.");
+  }
+  estado.fechaHora = tomada;
   const vista = $("vista-foto");
   vista.src = URL.createObjectURL(estado.foto);
   vista.hidden = false;
-  $("texto-foto").textContent = "Cambiar fotografía";
+  pintarBotonFoto(true);
 });
 
 // ---------- Botones de opción ----------
@@ -124,6 +139,10 @@ document.querySelectorAll(".opciones").forEach((grupo) => {
       b.setAttribute("aria-pressed", String(b === boton));
     });
     estado[grupo.dataset.campo] = boton.dataset.valor;
+    if (grupo.dataset.campo === "tipo") {
+      $("caja-otro").hidden = estado.tipo !== "otro";
+      if (estado.tipo === "otro") $("otro").focus();
+    }
   });
 });
 
@@ -138,7 +157,8 @@ function fechaLocalIso(d) {
 
 function nuevoId() {
   if (crypto.randomUUID) return crypto.randomUUID();
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 function avisar(texto, ok = false) {
@@ -148,33 +168,48 @@ function avisar(texto, ok = false) {
   el.hidden = false;
 }
 
+// Al corregir lo que faltaba, el aviso anterior ya no aplica.
+["input", "change", "click"].forEach((evento) => {
+  $("formulario").addEventListener(evento, (e) => {
+    if (!$("guardar").contains(e.target)) $("aviso").hidden = true;
+  });
+});
+
 $("formulario").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!estado.tipo) return avisar("Marca el tipo de evento.");
-  if (!estado.foto) return avisar("Agrega una fotografía.");
+  if (!estado.tipo) return avisar("Marque el tipo de evento.");
+  const detalle = estado.tipo === "otro" ? $("otro").value.trim() : null;
+  if (detalle === "") return avisar("Escriba qué ocurrió.");
+  if (!estado.foto) return avisar("Tome una fotografía.");
   const pos = mejorFijo();
-  if (!pos) return avisar("Captura las coordenadas. Si no aparecen, activa la ubicación del celular.");
-  if (!estado.paso) return avisar("Marca la condición de transitabilidad.");
+  if (!pos) return avisar("Capture las coordenadas. Si no aparecen, active la ubicación del celular.");
+  if (!estado.paso) return avisar("Marque la condición de transitabilidad.");
 
   $("guardar").disabled = true;
   try {
+    const id = nuevoId();
     await guardarReporte({
-      id: nuevoId(),
+      id,
       fecha_hora: fechaLocalIso(estado.fechaHora || new Date()),
       lat: pos.coords.latitude,
       lon: pos.coords.longitude,
       precision_m: Math.round(pos.coords.accuracy * 10) / 10,
       gps_hora: fechaLocalIso(new Date(pos.timestamp)),
       tipo: estado.tipo,
+      tipo_detalle: detalle,
       paso: estado.paso,
       canal: CANAL,
       foto: estado.foto,
       enviado: false,
+      pendiente: true,
       version: VERSION,
     });
     limpiarFormulario();
-    avisar("Reporte guardado en este celular. En esta versión de prueba todavía no se envía a ningún lado.", true);
-    await pintarLista();
+    avisar("Enviando reporte…", true);
+    const { codigo, error } = await enviarPendientes(id);
+    if (codigo) avisar(`Reporte registrado correctamente. Código: ${codigo}`, true);
+    else if (error) avisar(`No se pudo registrar el reporte: ${error}.`);
+    else avisar("Todavía no se pudo enviar. El reporte quedó guardado y se enviará solo cuando esta página esté abierta y haya internet.", true);
   } catch (err) {
     avisar(`No se pudo guardar: ${err.message || err}`);
   } finally {
@@ -186,14 +221,67 @@ function limpiarFormulario() {
   Object.assign(estado, { foto: null, fechaHora: null, tipo: null, paso: null });
   $("formulario").reset();
   $("vista-foto").hidden = true;
-  $("texto-foto").textContent = "Agregar fotografía";
+  $("caja-otro").hidden = true;
+  pintarBotonFoto(false);
   document.querySelectorAll(".opciones button").forEach((b) => {
     b.classList.remove("activo");
     b.setAttribute("aria-pressed", "false");
   });
 }
 
-// ---------- Lista y exportación ----------
+// ---------- Envío ----------
+async function enviarReporte(r) {
+  const { foto, enviado, pendiente, ...datos } = r;
+  const cuerpo = new FormData();
+  cuerpo.append("datos", JSON.stringify(datos));
+  cuerpo.append("foto", foto, `${r.id}.jpg`);
+  const resp = await fetch(ENVIO, { method: "POST", body: cuerpo, signal: AbortSignal.timeout(60000) });
+  const { codigo, error } = await resp.json();
+  if (resp.ok && codigo) return { enviado: true, pendiente: false, codigo };
+  // Con un dato rechazado no sirve reintentar; en los demás casos (saturación, falla del servidor) sí.
+  if (resp.status === 400 || resp.status === 413) return { pendiente: false, error };
+  throw new Error(error);
+}
+
+let cola = Promise.resolve();
+let quedan = 0;
+// Envía de uno en uno, del más antiguo al más nuevo. Devuelve el resultado del reporte pedido.
+function enviarPendientes(id) {
+  cola = cola.catch(() => {}).then(async () => {
+    let resultado = {};
+    const porEnviar = (await leerReportes()).filter((r) => r.pendiente).sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora));
+    const atrasados = [];
+    quedan = porEnviar.length;
+    try {
+      for (const r of porEnviar) {
+        const cambio = await enviarReporte(r);
+        await guardarReporte({ ...r, ...cambio });
+        quedan--;
+        if (r.id === id) resultado = cambio;
+        else if (cambio.codigo) atrasados.push(cambio.codigo);
+      }
+    } catch {
+      // Sin conexión o servidor ocupado: quedan pendientes para el próximo intento.
+    }
+    const el = $("pendientes");
+    if (quedan) {
+      el.textContent = `${quedan === 1 ? "Hay 1 reporte" : `Hay ${quedan} reportes`} por enviar. Mantenga esta página abierta.`;
+    } else if (atrasados.length) {
+      el.textContent = `Ya se envió lo que estaba pendiente. Código: ${atrasados.join(", ")}`;
+      if (!id) $("aviso").hidden = true;
+    }
+    el.className = `gps ${quedan ? "gps-regular" : "gps-buena"}`;
+    el.hidden = !quedan && !atrasados.length;
+    if (consulta.has("equipo")) await pintarLista();
+    return resultado;
+  });
+  return cola;
+}
+
+window.addEventListener("online", () => enviarPendientes());
+setInterval(() => quedan && enviarPendientes(), REINTENTO_MS);
+
+// ---------- Lista y exportación (solo para el equipo: se abre con ?equipo) ----------
 async function pintarLista() {
   const reportes = (await leerReportes()).sort((a, b) => b.fecha_hora.localeCompare(a.fecha_hora));
   $("total").textContent = reportes.length;
@@ -206,10 +294,12 @@ async function pintarLista() {
     img.alt = "";
     const texto = document.createElement("div");
     const fecha = r.fecha_hora.slice(0, 16).replace("T", " ");
-    texto.innerHTML = `<strong>${TEXTO_TIPO[r.tipo]}</strong> · ${TEXTO_PASO[r.paso]}<br>${fecha} · ± ${Math.round(r.precision_m)} m · `;
+    const tipo = document.createElement("strong");
+    tipo.textContent = r.tipo_detalle ? `Otro: ${r.tipo_detalle}` : TEXTO_TIPO[r.tipo];
+    texto.append(tipo, ` · ${TEXTO_PASO[r.paso]}`, document.createElement("br"), `${fecha} · ± ${Math.round(r.precision_m)} m · `);
     const marca = document.createElement("span");
     marca.className = r.enviado ? "" : "pendiente";
-    marca.textContent = r.enviado ? "Enviado" : "Guardado solo en este celular";
+    marca.textContent = r.enviado ? `Enviado: ${r.codigo}` : r.pendiente ? "Por enviar" : "Guardado solo en este celular";
     texto.appendChild(marca);
     li.append(img, texto);
     lista.appendChild(li);
@@ -239,4 +329,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if (navigator.permissions) {
   navigator.permissions.query({ name: "geolocation" }).then((p) => p.state === "granted" && iniciarGps()).catch(() => {});
 }
-pintarLista();
+if (consulta.has("equipo")) {
+  $("equipo").hidden = false;
+}
+enviarPendientes();
